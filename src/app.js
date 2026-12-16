@@ -15,10 +15,25 @@ import wishlistRoutes from './modules/wishlist/wishlist.routes.js'
 
 const app = express()
 
+// Trust Render's reverse proxy for HTTPS protocol & secure cookies
+app.set('trust proxy', 1)
+
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean)
+
 // middlewares
 app.use(
     cors({
-        origin: process.env.CLIENT_URL || 'http://localhost:5173',
+        origin: (origin, callback) => {
+            if (!origin) return callback(null, true)
+            const normalized = origin.replace(/\/+$/, '')
+            if (allowedOrigins.includes(normalized)) {
+                return callback(null, true)
+            }
+            return callback(new Error('Not allowed by CORS'))
+        },
         credentials: true,
     })
 )

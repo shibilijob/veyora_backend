@@ -8,14 +8,13 @@ import {
 
 export const registerUser = async (req, res, next) => {
   try {
-    const { name, email, password, phone, role } = req.body;
+    const { name, email, password, phone } = req.body;
 
     const { data, setCookieHeader } = await registerUserService({
       name,
       email,
       password,
       phone,
-      role,
     });
 
     if (setCookieHeader) {

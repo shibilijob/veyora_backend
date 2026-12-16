@@ -2,15 +2,23 @@ import mongoose from "mongoose";
 import { auth } from "../../config/auth.js";
 import { fromNodeHeaders } from "better-auth/node";
 
+const extractSetCookie = (response) => {
+  if (typeof response.headers.getSetCookie === "function") {
+    const cookies = response.headers.getSetCookie();
+    if (cookies.length > 0) return cookies;
+  }
+  return response.headers.get("set-cookie");
+};
+
 // Register user
-export const registerUserService = async ({ name, email, password, phone, role }) => {
+export const registerUserService = async ({ name, email, password, phone }) => {
   if (!name || !email || !password) {
     const error = new Error("Name, email, and password are required");
     error.statusCode = 400;
     throw error;
   }
 
-  // Better Auth email registration
+  // Better Auth email registration (public sign-up always assigns customer role)
   const response = await auth.api.signUpEmail({
     body: {
       name,
@@ -18,7 +26,7 @@ export const registerUserService = async ({ name, email, password, phone, role }
       password,
       // Pass additionalFields configured in auth.js
       phone: phone || "",
-      role: role || "customer",
+      role: "customer",
       isBlocked: false,
     },
     asResponse: true,
@@ -32,7 +40,7 @@ export const registerUserService = async ({ name, email, password, phone, role }
   }
 
   const data = await response.json();
-  const setCookieHeader = response.headers.get("set-cookie");
+  const setCookieHeader = extractSetCookie(response);
 
   return { data, setCookieHeader };
 };
@@ -62,7 +70,7 @@ export const loginUserService = async ({ email, password }) => {
   }
 
   const data = await response.json();
-  const setCookieHeader = response.headers.get("set-cookie");
+  const setCookieHeader = extractSetCookie(response);
 
   if (data?.user?.isBlocked) {
     if (data?.token) {
@@ -92,7 +100,7 @@ export const logoutUserService = async (headers) => {
   });
 
   // to clear cookie
-  const setCookieHeader = response.headers.get("set-cookie");
+  const setCookieHeader = extractSetCookie(response);
 
   return { setCookieHeader };
 };
