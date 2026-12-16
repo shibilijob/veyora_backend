@@ -65,3 +65,29 @@ export const deleteCategory = async (req, res, next) => {
     next(error);
   }
 };
+
+export const uploadCategoryImage = async (req, res, next) => {
+  try {
+    const uploaded = await categoryService.uploadCategoryImage(req.file);
+    res.status(200).json({
+      success: true,
+      message: "Category image uploaded successfully",
+      data: uploaded,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteCategoryImage = async (req, res, next) => {
+  try {
+    const publicId = req.body?.publicId || req.query?.publicId;
+    await categoryService.deleteCategoryImage(publicId);
+    res.status(200).json({
+      success: true,
+      message: "Category image deleted from Cloudinary",
+    });
+  } catch (error) {
+    next(error);
+  }
+};

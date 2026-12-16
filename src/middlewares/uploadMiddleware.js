@@ -33,27 +33,37 @@ const upload = multer({
   },
 });
 
-export const uploadProductImagesMiddleware = (req, res, next) => {
-  upload.array("images", 8)(req, res, (err) => {
-    if (!err) {
-      next();
-      return;
-    }
+function createMulterMiddleware(multerHandler) {
+  return (req, res, next) => {
+    multerHandler(req, res, (err) => {
+      if (!err) {
+        next();
+        return;
+      }
 
-    if (err instanceof multer.MulterError) {
-      const error = new Error(
-        err.code === "LIMIT_FILE_SIZE"
-          ? "Each image must be 5 MB or smaller."
-          : err.code === "LIMIT_FILE_COUNT"
-            ? "You can upload up to 8 images at once."
-            : err.message
-      );
-      error.statusCode = 400;
-      next(error);
-      return;
-    }
+      if (err instanceof multer.MulterError) {
+        const error = new Error(
+          err.code === "LIMIT_FILE_SIZE"
+            ? "Each image must be 5 MB or smaller."
+            : err.code === "LIMIT_FILE_COUNT"
+              ? "You can upload up to 8 images at once."
+              : err.message
+        );
+        error.statusCode = 400;
+        next(error);
+        return;
+      }
 
-    err.statusCode = err.statusCode || 400;
-    next(err);
-  });
-};
+      err.statusCode = err.statusCode || 400;
+      next(err);
+    });
+  };
+}
+
+export const uploadProductImagesMiddleware = createMulterMiddleware(
+  upload.array("images", 8)
+);
+
+export const uploadSingleImageMiddleware = createMulterMiddleware(
+  upload.single("image")
+);
